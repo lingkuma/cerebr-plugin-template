@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "id": "template.page.selection-helper",
+  "id": "template.page.element-filter",
   "version": "0.1.0",
   "kind": "script",
   "scope": "page",
-  "displayName": "Selection Helper Template",
-  "description": "A starter page plugin that shows an anchored action for selected text and imports a prompt into Cerebr.",
+  "displayName": "Element Filter",
+  "description": "Pick, refine, and persist a site-specific page element so Cerebr can focus on that content.",
   "defaultEnabled": true,
   "requiresExtension": true,
   "permissions": [
-    "page:selection",
+    "page:read",
     "shell:input",
     "ui:mount"
   ],
