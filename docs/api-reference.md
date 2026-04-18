@@ -1,15 +1,13 @@
 # API Reference
 
-This file documents the current Cerebr plugin runtime contract exposed by the host.
+This file documents the current runtime contract exposed to script plugins.
 
-## Script plugin module contract
+## Script module contract
 
-Every script plugin must export a plugin object created by `definePlugin(...)`.
+Every script plugin exports a plugin object.
 
 ```js
-import { definePlugin } from '/src/plugin/shared/define-plugin.js';
-
-export default definePlugin({
+export default {
   id: 'your.plugin.id',
   displayName: 'Optional display name',
   priority: 0,
@@ -19,46 +17,43 @@ export default definePlugin({
   setup(api) {
     return () => {};
   }
-});
+};
 ```
+
+`definePlugin(...)` is optional. If you use helpers, bundle them into your own plugin folder.
 
 ## Plugin object fields
 
-- `id`: required and must match `plugin.json`
+- `id`: required and should match `plugin.json`
 - `displayName`: optional runtime label
 - `priority`: optional number, higher values run first
-- `hookTimeouts`: optional per-hook timeout override in milliseconds
-- `setup(api)`: required, runs when the plugin starts
-- `setup(api)` may return:
-  - a cleanup function
-  - an object with `dispose()`
-  - nothing
+- `activationEvents`: optional runtime fallback when the manifest does not provide them
+- `hookTimeouts`: optional per-hook timeout override
+- `setup(api)`: required
 
-## Default hook timeouts
+`setup(api)` may return:
 
-- `onBeforeSend`: `1600`
-- `onBuildPrompt`: `900`
-- `onRequest`: `900`
-- `onResponse`: host default
-- `onRequestError`: host default
-- `onStreamChunk`: `220`
-- `onResponseError`: `900`
-- `onAfterResponse`: `900`
-- `onBridgeMessage`: `320`
-- `onInputChanged`: `220`
-- `onPageSnapshot`: `320`
-- `onBackgroundReady`: `900`
-- `onActionClicked`: `320`
-- `onCommand`: `320`
-- `onInstalled`: `900`
-- `onTabActivated`: `320`
-- `onTabUpdated`: `320`
-- `onTabRemoved`: `320`
-- all other hooks: `1500`
+- a cleanup function
+- an object with `dispose()`
+- nothing
 
-## Host APIs returned from `setup(api)`
+## Manifest-level activation
 
-### Page script plugins
+Prefer declaring activation in `plugin.json`:
+
+```json
+"activationEvents": ["shell.ready"]
+```
+
+Common values:
+
+- `app.startup`
+- `page.ready`
+- `shell.ready`
+- `background.ready`
+- `hook:<hookName>`
+
+## Page script APIs
 
 `api.page`
 
@@ -102,7 +97,11 @@ export default definePlugin({
 
 - `send(target, command, payload)`
 
-### Shell script plugins
+## Shell script APIs
+
+`api.browser`
+
+- `getCurrentTab()`
 
 `api.editor`
 
@@ -120,6 +119,7 @@ export default definePlugin({
 
 - `getCurrentChat()`
 - `getMessages()`
+- `getRenderedTranscript()`
 - `sendDraft()`
 - `abort()`
 - `regenerate(messageElement)`
@@ -135,6 +135,7 @@ export default definePlugin({
 `api.ui`
 
 - `showToast(message, options)`
+- `copyText(text)`
 - `mountSlot(slotId, renderer, options)`
 - `getAvailableSlots()`
 
@@ -142,20 +143,52 @@ export default definePlugin({
 
 - `send(target, command, payload)`
 
+`api.storage`
+
+- `get(keys, options)`
+- `set(items, options)`
+- `remove(keys, options)`
+
+`api.i18n`
+
+- `getLocale()`
+- `getMessage(key, substitutions, fallback)`
+- `onLocaleChanged(callback, options)`
+
 `api.shell`
 
 - `isVisible()`
 - `open()`
 - `close()`
 - `toggle()`
+- `mountInputAddon(renderer, options)`
+- `setInputActions(actions)`
+- `clearInputActions()`
+- `onInputAction(callback)`
+- `setSlashCommands(commands, options)`
+- `clearSlashCommands()`
+- `onSlashCommandEvent(callback)`
+- `setMenuItems(items)`
+- `clearMenuItems()`
+- `onMenuAction(callback)`
+- `openPage(page)`
+- `updatePage(page)`
+- `closePage(reason)`
+- `onPageEvent(callback)`
+- `showModal(options)`
+- `updateModal(options)`
+- `hideModal()`
+- `requestLayoutSync()`
+- `observeTheme(callback, options)`
+- `getThemeSnapshot()`
 
-### Background script plugins
+## Background script APIs
 
 `api.browser`
 
 - `getCurrentTab()`
 - `getTab(tabId)`
-- `queryTabs(queryInfo)`
+- `queryTabs(query)`
 - `reloadTab(tabId, options)`
 - `sendMessage(tabId, message)`
 
@@ -167,196 +200,42 @@ export default definePlugin({
 
 `api.bridge`
 
-- `send(target, command, payload, options)`
+- `send(target, command, payload)`
 - `sendToTab(tabId, target, command, payload)`
-- `broadcast(target, command, payload, queryInfo)`
+- `broadcast(target, command, payload, options)`
 
-`api.background`
+## Hooks
 
-- `isServiceWorker`
+Shell hooks:
 
-## Hook reference
+- `onBeforeSend`
+- `onBuildPrompt`
+- `onRequest`
+- `onResponse`
+- `onRequestError`
+- `onStreamChunk`
+- `onResponseError`
+- `onAfterResponse`
 
-### Shell hooks
+Shared hook:
 
-- `onBeforeSend(payload, ctx)`
-  - Waterfall hook
-  - Return a new payload to modify the outgoing send/regenerate request
-- `onBuildPrompt(ctx)`
-  - Return one fragment or a fragment array
-  - You can also call `ctx.prompt.addFragment(...)`
-- `onRequest(requestDescriptor, ctx)`
-  - Waterfall hook
-  - Return a new request descriptor to patch URL, headers, or body
-- `onResponse(responseDescriptor, ctx)`
-- `onRequestError(error, ctx)`
-- `onStreamChunk(chunk, ctx)`
-- `onResponseError(error, ctx)`
-- `onAfterResponse(result, ctx)`
-- `onBridgeMessage(message, ctx)`
-- `onInputChanged(draftSnapshot, ctx)`
+- `onBridgeMessage`
 
-### Page hooks
+Background hooks:
 
-- `onBridgeMessage(message, ctx)`
-- `onPageSnapshot(snapshot, ctx)`
+- `onBackgroundReady`
+- `onActionClicked`
+- `onCommand`
+- `onInstalled`
+- `onTabActivated`
+- `onTabUpdated`
+- `onTabRemoved`
 
-### Background hooks
+If a plugin only implements one hook, pair it with `activationEvents: ["hook:<that-hook>"]`.
 
-- `onBridgeMessage(message, ctx)`
-- `onBackgroundReady(ctx)`
-- `onActionClicked(tab, ctx)`
-- `onCommand(command, ctx)`
-- `onInstalled(details, ctx)`
-- `onTabActivated(payload, ctx)`
-- `onTabUpdated(payload, ctx)`
-- `onTabRemoved(payload, ctx)`
+## Declarative note
 
-## Hook data shapes
+Declarative packages do not export a module. Use manifest `contributions` instead. See:
 
-### `onBeforeSend(payload, ctx)`
-
-`payload`
-
-- `mode`: `send` or `regenerate`
-- `draft`: `{ message, imageTags }` for normal sends
-- `userMessage`: the normalized user message if available
-- `messages`: current message history
-- `apiConfig`
-- `userLanguage`
-- `webpageInfo`
-
-### `onRequest(requestDescriptor, ctx)` and `onRequestError(error, ctx)`
-
-`requestDescriptor`
-
-- `url`
-- `requestBody`
-- `requestInit`
-
-### `onResponse(responseDescriptor, ctx)`
-
-`responseDescriptor`
-
-- `response`
-- `url`
-- `requestBody`
-- `requestInit`
-
-### `onStreamChunk(chunk, ctx)`
-
-`chunk`
-
-- `chatId`
-- `message`
-- `mode`
-- `attempt`
-
-### `onAfterResponse(result, ctx)`
-
-`result`
-
-- `content`
-- `reasoning_content`
-
-### `onInputChanged(draftSnapshot, ctx)`
-
-`draftSnapshot`
-
-- `text`
-- `imageTags`
-- `empty`
-
-### `api.page.getSelection()` and `watchSelection(...)`
-
-Selection snapshots contain:
-
-- `text`
-- `collapsed`
-- `rect`
-- `rangeCount`
-- `insideEditable`
-- `insideCodeBlock`
-
-### `api.page.getSnapshot(options)` and `onPageSnapshot(snapshot, ctx)`
-
-Page snapshots contain:
-
-- `title`
-- `url`
-- `text`
-- `readyState`
-- `selection`
-
-`onPageSnapshot(...)` currently runs with `includeText: false`, so call `api.page.getSnapshot({ includeText: true })` if you need full page text.
-
-### Background payloads
-
-`onInstalled(details, ctx)`
-
-- Chrome install/update details
-- Cerebr also adds `occurredAt`
-
-`onTabActivated(payload, ctx)`
-
-- `activeInfo`
-- `tab`
-
-`onTabUpdated(payload, ctx)`
-
-- `tabId`
-- `changeInfo`
-- `tab`
-
-`onTabRemoved(payload, ctx)`
-
-- `tabId`
-- `removeInfo`
-
-## Hook contexts
-
-All hook contexts include:
-
-- `plugin`: `{ id, manifest }`
-- `runtime`: host metadata such as `host`, `isExtension`, and `isServiceWorker` when available
-
-Additional context objects depend on the host:
-
-- page hooks receive `page`, `site`, `ui`, `bridge`, `shell`
-- shell hooks receive `editor`, `chat`, `prompt`, `ui`, `bridge`, `shell`
-- background hooks receive `browser`, `storage`, `bridge`, `background`
-
-Shell hook contexts also expose `directives` used internally for retry, cancel, and per-request prompt fragments.
-
-## Prompt fragments
-
-Prompt fragments support:
-
-- `id`
-- `content`
-- `placement`: `system.prepend` or `system.append`
-- `priority`
-
-You can register them in two ways:
-
-- persistently in `setup(api)` with `api.prompt.addFragment(...)`
-- per request in a hook with `ctx.prompt.addFragment(...)`
-
-## Page extractors
-
-`api.page.registerExtractor(...)` accepts:
-
-- `id`
-- `matches`
-- `includeSelectors`
-- `excludeSelectors`
-- `strategy`: `replace`, `prepend`, or `append`
-- `priority`
-- `maxTextLength`
-- `collapseWhitespace`
-
-## Notes
-
-- Higher priority plugins start first and run first.
-- Hook failures are isolated and logged by the host runtime.
-- If a permission is missing, the runtime throws at the moment the protected API is used.
+- [../schemas/plugin.schema.json](../schemas/plugin.schema.json)
+- [../examples](../examples)

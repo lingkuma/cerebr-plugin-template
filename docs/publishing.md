@@ -1,68 +1,69 @@
 # Publishing And Install Notes
 
-This file explains how Cerebr currently loads plugins in developer mode and from a reviewed registry package.
+This file explains how Cerebr currently loads plugins in developer mode and from a reviewed marketplace package.
 
 ## Local developer sideload
 
-Local script sideload is intended for development and private testing.
+Local sideload is intended for development and private testing.
 
 Rules:
 
-- Developer mode must be enabled before local script plugins can run.
-- Drag the whole plugin folder into `Settings -> Plugins -> Developer`.
-- The folder must contain exactly one `plugin.json` at the plugin root.
-- Local sideload currently supports script plugins only.
-- Supported script scopes are `page`, `shell`, and `background`.
-- `background` plugins only run in the browser extension host and must set `requiresExtension: true`.
-- If you installed a plugin by dragging a folder, updating it means dragging the updated folder again.
+- developer mode must be enabled before local script plugins can run
+- drag the whole plugin folder into `Settings -> Plugins -> Developer`
+- the folder must contain exactly one `plugin.json` at the plugin root
+- if the folder also contains nested example manifests, Cerebr prefers the shallowest `plugin.json` and ignores deeper ones under that selected root
+- local sideload currently supports script plugins only
+- supported script scopes are `page`, `shell`, and `background`
+- `background` plugins only run in the browser extension host and must set `requiresExtension: true`
+- dropped local `shell` plugins in the extension host run inside the sandboxed guest runtime and must stay self-contained
 
 ## Script entry resolution
 
-For local sideloaded bundles:
+For local sideloaded script plugins:
 
 - `script.entry` is resolved relative to `plugin.json`
-- relative imports inside the plugin folder are bundled and rewritten
-- same-origin absolute imports like `/src/plugin/shared/define-plugin.js` are allowed
+- relative imports inside the plugin folder stay relative to the plugin folder
 - bare imports like `lodash` are rejected
 - cross-origin script imports are rejected
+- dropped local `shell` plugins should use relative imports only
+- dropped local `shell` plugins should keep structured assets as local JS/JSON modules instead of runtime fetches against `import.meta.url`
 
 For reviewed marketplace packages:
 
 - `plugin.json` is fetched from `install.packageUrl`
 - `script.entry` is resolved relative to that fetched `plugin.json`
 - `script.entry` must stay on the same origin as the package manifest
+- remote script packages should be self-contained
 
-## Recommended package layout
+## Manifest guidance
 
-For a reviewed package or a static-hosted plugin:
+New packages should prefer:
 
-```text
-plugins/<plugin-id>/<plugin-version>/
-  plugin.json
-  page.js | shell.js | background.js
-  other-local-files.js
-```
+- `schemaVersion: 2`
+- explicit `activationEvents`
+- declarative `contributions` instead of legacy `declarative.type` when shipping a new data-only package
 
-For a registry:
+## Declarative package notes
 
-```text
-plugin-registry.json
-plugins/<plugin-id>/<plugin-version>/plugin.json
-```
+Legacy declarative types:
 
-The example registry payload is in [../examples/registry/plugin-registry.json](../examples/registry/plugin-registry.json).
+- `prompt_fragment`
+- `request_policy`
+- `page_extractor`
+
+Preferred v2 contribution groups:
+
+- `promptFragments`
+- `requestPolicies`
+- `pageExtractors`
+- `selectionActions`
+- `inputActions`
+- `menuItems`
+- `slashCommands`
 
 ## Registry payload
 
-The registry format needs:
-
-- `schemaVersion`
-- `registryId`
-- `displayName`
-- `generatedAt`
-- `plugins`
-
-Every plugin entry needs:
+Registry entries need:
 
 - `id`
 - `kind`
@@ -71,56 +72,30 @@ Every plugin entry needs:
 - `description`
 - `latestVersion`
 
-For `declarative` and `script` plugins, the registry entry must also include:
+Package entries for `script` and `declarative` plugins also need:
 
 - `install.mode: "package"`
 - `install.packageUrl`
 
-## Declarative package notes
+Optional metadata that the refactored host understands:
 
-Current declarative plugin types:
-
-- `prompt_fragment`
-- `request_policy`
-- `page_extractor`
-
-Scope rules:
-
-- `prompt_fragment`: `prompt` or `shell`
-- `request_policy`: `shell`
-- `page_extractor`: `page`
-
-See the example folders under [../examples](../examples).
-
-## Compatibility ranges
-
-The template uses:
-
-```text
->=2.4.75 <3.0.0
-```
-
-Update that range whenever:
-
-- Cerebr changes a runtime API your plugin uses
-- the host manifest version moves past your tested baseline
-- you want to explicitly drop old host versions
+- `activationEvents`
+- `contributionTypes`
 
 ## Suggested release checklist
 
 1. Run `npm run check`.
 2. Verify that `plugin.json` and the exported plugin object use the same id.
-3. Verify that your permissions match the APIs you actually call.
-4. Verify that `requiresExtension` is set correctly.
-5. Verify that `script.entry` points at the published file.
-6. If you publish a registry entry, make sure `install.packageUrl` points to the versioned `plugin.json`.
+3. Verify that your permissions match the APIs or declarative surfaces you actually use.
+4. Verify that `activationEvents` are narrow and intentional.
+5. Verify that `requiresExtension` is set correctly.
+6. Verify that `script.entry` points at the published file.
+7. If you publish a registry entry, make sure `install.packageUrl` points to the versioned `plugin.json`.
 
-## Notes for page plugins
+## Compatibility baseline
 
-If your plugin depends on page DOM, user selection, or content script behavior, it is usually safest to mark it with:
+The template examples currently target:
 
-```json
-"requiresExtension": true
+```text
+>=2.4.86 <3.0.0
 ```
-
-That matches the current template root plugin and the shipped page-oriented examples.
