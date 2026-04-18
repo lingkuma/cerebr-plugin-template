@@ -16,9 +16,17 @@ async function writeAll(storage, all) {
     return all;
 }
 
+async function currentTab(browser) {
+    try {
+        return await browser.getCurrentTab();
+    } catch {
+        return null;
+    }
+}
+
 async function currentHost(browser) {
     try {
-        const tab = await browser.getCurrentTab();
+        const tab = await currentTab(browser);
         return new URL(tab?.url || '').host || '';
     } catch {
         return '';
@@ -41,6 +49,19 @@ export default {
         if (command === `${CMD}.get-overview`) {
             const host = await currentHost(ctx.browser);
             return { activeHost: host, hosts: Object.keys(all).sort(), bucket: norm(all[host]) };
+        }
+        if (command === `${CMD}.open-picker`) {
+            const tab = await currentTab(ctx.browser);
+            const tabId = Number(tab?.id);
+            if (!Number.isFinite(tabId)) {
+                return { ok: false, message: '当前没有可用网页标签页，无法打开选择器。' };
+            }
+            try {
+                await ctx.bridge.sendToTab(tabId, 'page', `${CMD}.open-picker`, payload);
+                return { ok: true, tabId, host: new URL(tab?.url || '').host || '' };
+            } catch {
+                return { ok: false, tabId, message: '当前活动标签页尚未连接 page 插件，请先切到普通网页并确认已加载 element-filter-page。' };
+            }
         }
         if (command === `${CMD}.get-bucket`) {
             return { host: payload.host || '', bucket: norm(all[payload.host]) };

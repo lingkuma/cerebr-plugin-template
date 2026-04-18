@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
   "id": "template.background.element-filter",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "kind": "script",
   "scope": "background",
   "displayName": "Element Filter Background",
-  "description": "Shared storage and synchronization layer for Element Filter page and settings plugins.",
+  "description": "Shared storage, active-tab routing, and synchronization layer for Element Filter page and shell plugins.",
   "defaultEnabled": true,
   "requiresExtension": true,
   "permissions": [
@@ -15,7 +15,7 @@
     "bridge:send:page",
     "bridge:send:shell"
   ],
-  "activationEvents": ["background.ready"],
+  "activationEvents": ["background.ready", "hook:onBridgeMessage"],
   "compatibility": {
     "versionRange": ">=2.4.86 <3.0.0"
   },
