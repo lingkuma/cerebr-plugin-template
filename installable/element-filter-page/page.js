@@ -1,4 +1,3 @@
-import { definePlugin } from '/src/plugin/shared/define-plugin.js';
 import { createPickerUI } from './picker-ui.js';
 import { bestChild, buildSelector, buildXPath, childByIndex, childChoices, cleanText, elementLabel, findByRule, fingerprint, metricsOf, owned, parentOf, rectOf } from './selector-tools.js';
 
@@ -35,7 +34,7 @@ function syncUI() {
     runtime.ui?.update({ visible: runtime.visible, picking: runtime.picking, status: runtime.picking ? '选择中' : runtime.visible ? '已打开' : '已隐藏', label: elementLabel(runtime.current), selector: buildSelector(runtime.current) || rule?.selector || '', xpath: buildXPath(runtime.current) || rule?.xpath || '', textLength: metrics.textLength, childCount: metrics.childCount, message: runtime.message, children: childChoices(runtime.current), rect: rectOf(runtime.current) });
 }
 
-export default definePlugin({
+export default {
     id: PLUGIN_ID,
     displayName: 'Element Filter Page',
     setup(api) {
@@ -61,4 +60,4 @@ export default definePlugin({
         if (message?.command === `${CMD}.open-picker`) { runtime.visible = true; runtime.picking = true; runtime.message = '请在网页中移动鼠标并点击目标元素'; syncUI(); return; }
         if (message?.command === `${CMD}.state-changed` && message?.payload?.host === location.host) { runtime.bucket = message.payload.bucket ?? runtime.bucket; runtime.current = findByRule(activeRule()) ?? runtime.current; applyExtractor(); syncUI(); }
     },
-});
+};

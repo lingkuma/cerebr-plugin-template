@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "template.background.element-filter",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "kind": "script",
   "scope": "background",
   "displayName": "Element Filter Background",
@@ -9,13 +9,15 @@
   "defaultEnabled": true,
   "requiresExtension": true,
   "permissions": [
-    "tabs:read",
-    "storage:read",
-    "storage:write",
-    "bridge:send"
+    "tabs:query:active",
+    "storage:read:local",
+    "storage:write:local",
+    "bridge:send:page",
+    "bridge:send:shell"
   ],
+  "activationEvents": ["background.ready"],
   "compatibility": {
-    "versionRange": ">=2.4.75 <3.0.0"
+    "versionRange": ">=2.4.86 <3.0.0"
   },
   "script": {
     "entry": "./background.js"

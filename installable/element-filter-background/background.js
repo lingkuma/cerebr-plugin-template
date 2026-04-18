@@ -1,5 +1,3 @@
-import { definePlugin } from '/src/plugin/shared/define-plugin.js';
-
 const PLUGIN_ID = 'template.background.element-filter';
 const STORAGE_KEY = `${PLUGIN_ID}:rules`;
 const CMD = 'element-filter';
@@ -32,7 +30,7 @@ async function broadcast(ctx, host, bucket) {
     await ctx.bridge.broadcast('shell', `${CMD}.state-changed`, { host, bucket });
 }
 
-export default definePlugin({
+export default {
     id: PLUGIN_ID,
     displayName: 'Element Filter Background',
     setup() {},
@@ -83,4 +81,4 @@ export default definePlugin({
         }
         return null;
     },
-});
+};

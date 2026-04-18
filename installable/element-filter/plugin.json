@@ -1,19 +1,22 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "template.shell.element-filter",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "kind": "script",
   "scope": "shell",
   "displayName": "Element Filter",
-  "description": "Manage Element Filter rules from Cerebr settings and trigger page-side picking.",
+  "description": "Manage Element Filter rules from a host-native Cerebr management page and trigger page-side picking.",
   "defaultEnabled": true,
   "requiresExtension": true,
   "permissions": [
-    "ui:mount",
-    "bridge:send"
+    "shell:menu:items",
+    "shell:page:control",
+    "bridge:send:page",
+    "bridge:send:background"
   ],
+  "activationEvents": ["shell.ready"],
   "compatibility": {
-    "versionRange": ">=2.4.75 <3.0.0"
+    "versionRange": ">=2.4.86 <3.0.0"
   },
   "script": {
     "entry": "./shell.js"

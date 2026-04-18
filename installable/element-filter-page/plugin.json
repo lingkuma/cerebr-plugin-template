@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "template.page.element-filter",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "kind": "script",
   "scope": "page",
   "displayName": "Element Filter Page",
@@ -9,12 +9,13 @@
   "defaultEnabled": true,
   "requiresExtension": true,
   "permissions": [
-    "page:read",
-    "shell:input",
-    "bridge:send"
+    "page:extractors",
+    "shell:input:write",
+    "bridge:send:background"
   ],
+  "activationEvents": ["page.ready"],
   "compatibility": {
-    "versionRange": ">=2.4.75 <3.0.0"
+    "versionRange": ">=2.4.86 <3.0.0"
   },
   "script": {
     "entry": "./page.js"

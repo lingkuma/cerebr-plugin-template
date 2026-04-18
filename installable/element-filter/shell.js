@@ -1,19 +1,79 @@
-import { definePlugin } from '/src/plugin/shared/define-plugin.js';
-import { createSettingsUI } from './shell-ui.js';
-
 const PLUGIN_ID = 'template.shell.element-filter';
+const PAGE_ID = `${PLUGIN_ID}:manager`;
 const CMD = 'element-filter';
 let refreshSettings = async () => {};
 
-export default definePlugin({
+function ruleSection(rule, activeRuleId) {
+    return {
+        kind: 'card',
+        title: rule.label || '未命名规则',
+        description: rule.id === activeRuleId ? '当前启用规则' : '已保存规则',
+        body: [
+            { kind: 'text', text: `CSS: ${rule.selector || '-'}`, tone: 'muted' },
+            { kind: 'text', text: `XPath: ${rule.xpath || '-'}`, tone: 'muted' },
+            {
+                kind: 'actions',
+                actions: [
+                    { id: `apply:${rule.id}`, label: rule.id === activeRuleId ? '已启用' : '启用', variant: rule.id === activeRuleId ? 'primary' : 'secondary' },
+                    { id: `delete:${rule.id}`, label: '删除', variant: 'secondary' },
+                ],
+            },
+        ],
+    };
+}
+
+function buildPageModel(state) {
+    return {
+        id: PAGE_ID,
+        title: 'Element Filter',
+        subtitle: '管理网页筛选规则并打开页面选择器',
+        viewStateKey: `${state.activeHost}:${state.activeRuleId || 'none'}:${state.rules.length}:${state.status}`,
+        view: {
+            sections: [
+                {
+                    kind: 'card',
+                    title: '概览',
+                    variant: state.status === '已连接' ? 'highlight' : 'default',
+                    body: [
+                        {
+                            kind: 'stats',
+                            items: [
+                                { label: '状态', value: state.status, tone: state.status === '已连接' ? 'success' : 'warning' },
+                                { label: '当前页面', value: state.activeHost || '未识别', tone: 'primary' },
+                                { label: '规则数', value: String(state.rules.length), tone: 'muted' },
+                            ],
+                        },
+                        { kind: 'note', icon: 'ℹ️', tone: state.status === '已连接' ? 'primary' : 'warning', title: '说明', text: state.message },
+                        {
+                            kind: 'actions',
+                            actions: [
+                                { id: 'refresh', label: '刷新', variant: 'secondary' },
+                                { id: 'open-picker', label: '打开页面选择器', variant: 'primary' },
+                                { id: 'clear-active', label: '停用当前规则', variant: 'secondary' },
+                                { id: 'close', label: '关闭', variant: 'secondary' },
+                            ],
+                        },
+                    ],
+                },
+                ...(state.rules.length
+                    ? state.rules.map((rule) => ruleSection(rule, state.activeRuleId))
+                    : [{ kind: 'card', title: '当前站点规则', body: [{ kind: 'note', icon: '🧭', tone: 'muted', title: '还没有规则', text: '请先点击“打开页面选择器”，切回网页后选择目标元素并保存。' }] }]),
+            ],
+        },
+    };
+}
+
+export default {
     id: PLUGIN_ID,
     displayName: 'Element Filter',
     setup(api) {
-        let ui = null;
-        let slotHandle = null;
         const state = { activeHost: '', hostCount: 0, activeRuleId: null, rules: [], status: '等待加载', message: '请先安装 background + page companion。' };
+        let pageOpen = false;
 
-        const sync = () => ui?.update({ ...state });
+        const syncPage = async () => {
+            if (!pageOpen) return;
+            await api.shell.updatePage(buildPageModel(state));
+        };
         const refresh = async (message = '') => {
             try {
                 const overview = await api.bridge.send('background', `${CMD}.get-overview`, {});
@@ -31,52 +91,59 @@ export default definePlugin({
                 state.activeRuleId = null;
                 state.rules = [];
             }
-            sync();
+            await syncPage();
         };
         refreshSettings = refresh;
 
-        const onAction = async (action, value) => {
+        const handleAction = async (actionId) => {
             try {
-                if (action === 'refresh') return refresh('已刷新设置状态');
-                if (action === 'open-picker') {
-                    await api.bridge.send('page', `${CMD}.open-picker`, { source: 'settings' });
+                if (actionId === 'refresh') return refresh('已刷新设置状态');
+                if (actionId === 'open-picker') {
+                    await api.bridge.send('page', `${CMD}.open-picker`, { source: 'settings-menu' });
                     return refresh('已通知网页打开选择器，请切回网页操作。');
                 }
+                if (actionId === 'close') { pageOpen = false; return api.shell.closePage('button'); }
                 if (!state.activeHost) return refresh('当前没有可管理的网页站点。');
-                if (action === 'clear-active') {
+                if (actionId === 'clear-active') {
                     await api.bridge.send('background', `${CMD}.set-active`, { host: state.activeHost, ruleId: null });
                     return refresh('已停用当前站点规则');
                 }
-                if (action === 'apply') {
-                    await api.bridge.send('background', `${CMD}.set-active`, { host: state.activeHost, ruleId: value });
+                if (actionId.startsWith('apply:')) {
+                    await api.bridge.send('background', `${CMD}.set-active`, { host: state.activeHost, ruleId: actionId.slice(6) });
                     return refresh('已启用规则');
                 }
-                if (action === 'delete') {
-                    await api.bridge.send('background', `${CMD}.delete-rule`, { host: state.activeHost, ruleId: value });
+                if (actionId.startsWith('delete:')) {
+                    await api.bridge.send('background', `${CMD}.delete-rule`, { host: state.activeHost, ruleId: actionId.slice(7) });
                     return refresh('已删除规则');
-                }
-                if (action === 'rename') {
-                    const target = state.rules.find((rule) => rule.id === value);
-                    const label = window.prompt('请输入规则名称', target?.label || target?.selector || '');
-                    if (label == null) return refresh('已取消重命名');
-                    await api.bridge.send('background', `${CMD}.rename-rule`, { host: state.activeHost, ruleId: value, label });
-                    return refresh('已重命名规则');
                 }
             } catch {
                 state.message = '操作失败，请确认 page/background companion 已安装且可用。';
-                sync();
+                await syncPage();
             }
         };
 
-        slotHandle = api.ui.mountSlot('shell.settings.section', () => ((ui = createSettingsUI(onAction)), sync(), ui));
-        refresh();
+        const stopMenuActions = api.shell.onMenuAction((event) => {
+            if (event?.itemId !== 'page') return;
+            pageOpen = true;
+            void refresh().then(() => api.shell.openPage(buildPageModel(state)));
+        });
+        const stopPageEvents = api.shell.onPageEvent((event) => {
+            if (event?.type === 'action' && event?.actionId) void handleAction(event.actionId);
+            if (event?.type === 'close') pageOpen = false;
+        });
+
+        api.shell.setMenuItems([{ id: 'page', label: 'Element Filter', icon: '🧩', title: 'Open the Element Filter manager', order: 60 }]);
+        void refresh();
         return () => {
             if (refreshSettings === refresh) refreshSettings = async () => {};
-            slotHandle?.dispose?.();
-            ui?.dispose?.();
+            pageOpen = false;
+            stopMenuActions?.();
+            stopPageEvents?.();
+            api.shell.clearMenuItems();
+            void api.shell.closePage('plugin-stop');
         };
     },
     async onBridgeMessage(message) {
         if (message?.command === `${CMD}.state-changed`) await refreshSettings('规则已同步更新');
     },
-});
+};

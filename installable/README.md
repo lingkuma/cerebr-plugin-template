@@ -3,8 +3,8 @@
 这一版已经拆成 3 个独立插件，请 3 个都加载：
 
 1. `installable/element-filter`
-   - Shell 设置入口
-   - 会显示在 Cerebr 的设置页里
+   - Shell 管理入口
+   - 通过 Cerebr 的原生菜单项打开 `Element Filter` 管理页
 
 2. `installable/element-filter-background`
    - 统一存储与同步层
@@ -22,8 +22,9 @@
 
 ## 使用方式
 
-1. 打开 Cerebr 设置页
-2. 找到 `Element Filter` 设置区
-3. 点击 `打开页面选择器`
-4. 切回网页进行元素选择
-5. 保存规则后，设置页会自动同步
+1. 打开 Cerebr
+2. 在插件/菜单入口里打开 `Element Filter`
+3. 进入宿主原生渲染的管理页
+4. 点击 `打开页面选择器`
+5. 切回网页进行元素选择并保存规则
+6. 返回管理页查看规则并执行启用 / 删除 / 停用
