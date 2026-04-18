@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "template.background.element-filter",
+  "version": "0.2.0",
+  "kind": "script",
+  "scope": "background",
+  "displayName": "Element Filter Background",
+  "description": "Shared storage and synchronization layer for Element Filter page and settings plugins.",
+  "defaultEnabled": true,
+  "requiresExtension": true,
+  "permissions": [
+    "tabs:read",
+    "storage:read",
+    "storage:write",
+    "bridge:send"
+  ],
+  "compatibility": {
+    "versionRange": ">=2.4.75 <3.0.0"
+  },
+  "script": {
+    "entry": "./background.js"
+  }
+}

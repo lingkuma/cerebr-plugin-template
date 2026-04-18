@@ -1,22 +1,21 @@
 {
   "schemaVersion": 1,
-  "id": "template.page.element-filter",
-  "version": "0.1.0",
+  "id": "template.shell.element-filter",
+  "version": "0.2.0",
   "kind": "script",
-  "scope": "page",
+  "scope": "shell",
   "displayName": "Element Filter",
-  "description": "Pick, refine, and persist a site-specific page element so Cerebr can focus on that content.",
+  "description": "Manage Element Filter rules from Cerebr settings and trigger page-side picking.",
   "defaultEnabled": true,
   "requiresExtension": true,
   "permissions": [
-    "page:read",
-    "shell:input",
-    "ui:mount"
+    "ui:mount",
+    "bridge:send"
   ],
   "compatibility": {
     "versionRange": ">=2.4.75 <3.0.0"
   },
   "script": {
-    "entry": "./page.js"
+    "entry": "./shell.js"
   }
 }
