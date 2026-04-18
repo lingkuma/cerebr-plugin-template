@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "template.shell.element-filter",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "kind": "script",
   "scope": "shell",
   "displayName": "Element Filter",

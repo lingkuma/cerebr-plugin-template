@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "template.background.element-filter",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "kind": "script",
   "scope": "background",
   "displayName": "Element Filter Background",
@@ -10,6 +10,7 @@
   "requiresExtension": true,
   "permissions": [
     "tabs:query:active",
+    "tabs:query",
     "storage:read:local",
     "storage:write:local",
     "bridge:send:page",

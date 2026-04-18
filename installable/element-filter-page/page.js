@@ -3,7 +3,7 @@ import { bestChild, buildSelector, buildXPath, childByIndex, childChoices, clean
 
 const PLUGIN_ID = 'template.page.element-filter';
 const CMD = 'element-filter';
-const runtime = { api: null, ui: null, bucket: { activeRuleId: null, items: [] }, extractor: null, visible: false, picking: false, current: null, message: '请从设置页打开选择器。' };
+const runtime = { api: null, ui: null, bucket: { activeRuleId: null, items: [] }, extractor: null, visible: false, picking: false, current: null, message: '请从设置页打开选择器，或直接点击网页右下角按钮。' };
 
 function activeRule() { return runtime.bucket.items.find((item) => item.id === runtime.bucket.activeRuleId) ?? null; }
 function choose(element, lock = false, message = '已更新当前元素') { if (element instanceof Element) runtime.current = element; if (lock) runtime.picking = false; runtime.message = message; syncUI(); }
@@ -27,8 +27,13 @@ async function saveRule() {
     const result = await runtime.api.bridge.send('background', `${CMD}.save-rule`, { host: location.host, rule });
     runtime.bucket = result?.bucket ?? runtime.bucket; runtime.current = findByRule(activeRule()) ?? runtime.current; applyExtractor(); choose(runtime.current, true, '已保存规则');
 }
-async function setActive(ruleId) { const result = await runtime.api.bridge.send('background', `${CMD}.set-active`, { host: location.host, ruleId }); runtime.bucket = result?.bucket ?? runtime.bucket; runtime.current = findByRule(activeRule()) ?? runtime.current; applyExtractor(); choose(runtime.current, true, ruleId ? '已启用规则' : '已停用规则'); }
 async function importText() { const text = cleanText(runtime.current ?? findByRule(activeRule())); if (!text) return choose(runtime.current, false, '当前元素没有可导入内容'); runtime.api.shell.importText(`请仅基于以下网页筛选内容回答，不要补入页面其他区域：\n\n${text}`, { focus: true }); choose(runtime.current, true, '已导入筛选内容'); }
+function togglePanel() {
+    runtime.visible = !runtime.visible;
+    runtime.picking = runtime.visible;
+    runtime.message = runtime.visible ? '已打开面板，请在网页中移动鼠标并点击目标元素' : '已隐藏面板';
+    syncUI();
+}
 function syncUI() {
     const metrics = metricsOf(runtime.current); const rule = activeRule();
     runtime.ui?.update({ visible: runtime.visible, picking: runtime.picking, status: runtime.picking ? '选择中' : runtime.visible ? '已打开' : '已隐藏', label: elementLabel(runtime.current), selector: buildSelector(runtime.current) || rule?.selector || '', xpath: buildXPath(runtime.current) || rule?.xpath || '', textLength: metrics.textLength, childCount: metrics.childCount, message: runtime.message, children: childChoices(runtime.current), rect: rectOf(runtime.current) });
@@ -40,6 +45,7 @@ export default {
     setup(api) {
         runtime.api = api; runtime.ui = createPickerUI(async (action, value) => {
             try {
+                if (action === 'toggle-panel') return togglePanel();
                 if (action === 'pick') return choose(runtime.current, false, (runtime.picking = !runtime.picking) ? '进入选择模式' : '已停止选择');
                 if (action === 'close') return choose(runtime.current, true, (runtime.visible = false, '已关闭面板'));
                 if (action === 'parent') return choose(parentOf(runtime.current), true, '已切换到上一级');

@@ -99,8 +99,8 @@ export default {
             try {
                 if (actionId === 'refresh') return refresh('已刷新设置状态');
                 if (actionId === 'open-picker') {
-                    const result = await api.bridge.send('background', `${CMD}.open-picker`, { source: 'settings-menu' });
-                    return refresh(result?.ok ? '已通知当前网页打开选择器，请切回网页操作。' : result?.message || '当前没有可用网页标签页，无法打开选择器');
+                    const result = await api.bridge.send('background', `${CMD}.open-picker`, { source: 'settings-menu', host: state.activeHost || '' });
+                    return refresh(result?.ok ? '已通知目标网页打开选择器，请切回网页操作。' : result?.message || '当前没有可用网页标签页，无法打开选择器');
                 }
                 if (actionId === 'close') { pageOpen = false; return api.shell.closePage('button'); }
                 if (!state.activeHost) return refresh('当前没有可管理的网页站点。');

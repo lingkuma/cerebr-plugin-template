@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "template.page.element-filter",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "kind": "script",
   "scope": "page",
   "displayName": "Element Filter Page",
@@ -13,7 +13,7 @@
     "shell:input:write",
     "bridge:send:background"
   ],
-  "activationEvents": ["page.ready"],
+  "activationEvents": ["page.ready", "hook:onBridgeMessage"],
   "compatibility": {
     "versionRange": ">=2.4.86 <3.0.0"
   },
